@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Social Media Video Distributor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      .upload-area {
+        border: 2px dashed #d1d5db;
+        transition: all 0.3s ease;
+      }
+      .upload-area:hover {
+        border-color: #3b82f6;
+        background-color: #f8fafc;
+      }
+      .upload-area.dragging {
+        border-color: #3b82f6;
+        background-color: #dbeafe;
+      }
+      .spinner {
+        border: 4px solid #f3f4f6;
+        border-top: 4px solid #3b82f6;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+      .fade-in {
+        animation: fadeIn 0.5s ease-in;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-2xl">
+      <div class="bg-white rounded-lg shadow-lg p-6">
+        <h1 class="text-3xl font-bold text-center mb-8 text-gray-800">
+          🎥 Social Media Video Distributor
+        </h1>
+
+        <!-- TikTok Authentication Status -->
+        <div id="authStatus" class="mb-6 p-4 rounded-lg border fade-in">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold">TikTok Authentication:</span>
+            <span id="authStatusText" class="text-orange-600">Checking...</span>
+          </div>
+          <button
+            id="authButton"
+            class="mt-2 px-4 py-2 bg-pink-500 text-white rounded-lg hover:bg-pink-600 transition-colors hidden"
+          >
+            Authenticate TikTok
+          </button>
+        </div>
+
+        <!-- Platform Selection -->
+        <div class="mb-6">
+          <h3 class="text-lg font-semibold mb-2 text-gray-800">
+            Select Platforms
+          </h3>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex items-center">
+              <input
+                type="checkbox"
+                id="platformFacebook"
+                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              />
+              <label for="platformFacebook" class="ml-2 text-sm text-gray-700"
+                >Facebook</label
+              >
+            </div>
+            <div class="flex items-center">
+              <input
+                type="checkbox"
+                id="platformInstagram"
+                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              />
+              <label for="platformInstagram" class="ml-2 text-sm text-gray-700"
+                >Instagram</label
+              >
+            </div>
+            <div class="flex items-center">
+              <input
+                type="checkbox"
+                id="platformTikTok"
+                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              />
+              <label for="platformTikTok" class="ml-2 text-sm text-gray-700"
+                >TikTok</label
+              >
+            </div>
+            <div class="flex items-center">
+              <input
+                type="checkbox"
+                id="platformTwitter"
+                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              />
+              <label for="platformTwitter" class="ml-2 text-sm text-gray-700"
+                >Twitter</label
+              >
+            </div>
+            <div class="flex items-center">
+              <input
+                type="checkbox"
+                id="platformLinkedIn"
+                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              />
+              <label for="platformLinkedIn" class="ml-2 text-sm text-gray-700"
+                >LinkedIn</label
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- Scheduling Section -->
+        <div class="mb-6">
+          <label
+            for="scheduleDateTime"
+            class="block text-sm font-medium text-gray-700 mb-2"
+          >
+            Schedule Post (Optional)
+          </label>
+          <input
+            type="datetime-local"
+            id="scheduleDateTime"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          />
+          <div id="countdownTimer" class="mt-2 text-sm text-gray-600 hidden">
+            Time until post: <span id="countdownText"></span>
+          </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="mb-8">
+          <div
+            id="uploadArea"
+            class="upload-area rounded-lg p-8 text-center cursor-pointer"
+          >
+            <div id="uploadContent">
+              <div class="text-4xl mb-4">📤</div>
+              <h3 class="text-xl font-semibold mb-2">Upload Your Video</h3>
+              <p class="text-gray-600 mb-4">
+                Drag and drop or click to select a video file
+              </p>
+              <input
+                type="file"
+                id="videoInput"
+                accept="video/*"
+                class="hidden"
+              />
+            </div>
+            <div id="uploadingContent" class="hidden">
+              <div class="spinner mx-auto mb-4"></div>
+              <p class="text-blue-600 font-semibold">Uploading video...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Caption Input -->
+        <div class="mb-6">
+          <label
+            for="caption"
+            class="block text-sm font-medium text-gray-700 mb-2"
+          >
+            Caption (optional)
+          </label>
+          <textarea
+            id="caption"
+            rows="3"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            placeholder="Enter your video caption..."
+          ></textarea>
+        </div>
+
+        <!-- Transcript Processing Option -->
+        <div class="mb-6">
+          <div class="flex items-center">
+            <input
+              type="checkbox"
+              id="processTranscript"
+              class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+            />
+            <label
+              for="processTranscript"
+              class="ml-2 block text-sm text-gray-700"
+            >
+              <span class="font-medium"
+                >Process Transcript & Generate Content</span
+              >
+              <span class="text-gray-500 block text-xs"
+                >Use AI to transcribe video and generate optimized captions for
+                each platform</span
+              >
+            </label>
+          </div>
+        </div>
+
+        <!-- Processing Status -->
+        <div id="processingStatus" class="mb-6 hidden">
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div class="flex items-center">
+              <div class="spinner mr-3"></div>
+              <div>
+                <p id="processingText" class="text-blue-800 font-medium">
+                  Processing...
+                </p>
+                <p id="processingDetails" class="text-blue-600 text-sm">
+                  Please wait while we process your video
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload Progress -->
+        <div id="uploadProgress" class="mb-6 hidden">
+          <div class="bg-gray-200 rounded-full h-2">
+            <div
+              id="progressBar"
+              class="bg-blue-500 h-2 rounded-full transition-all duration-300"
+              style="width: 0%"
+            ></div>
+          </div>
+          <p id="progressText" class="text-sm text-gray-600 mt-1">
+            Ready to upload...
+          </p>
+        </div>
+
+        <!-- Distribute Button -->
+        <div class="text-center mb-6">
+          <button
+            id="distributeButton"
+            class="px-8 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white font-semibold rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled
+          >
+            <span id="distributeText">Select Video First</span>
+          </button>
+        </div>
+
+        <!-- Distribution Results -->
+        <div id="resultsContainer" class="hidden">
+          <h3 class="text-lg font-semibold mb-4 text-gray-800">
+            Distribution Results:
+          </h3>
+          <div id="results" class="space-y-3">
+            <!-- Results will be populated here -->
+          </div>
+        </div>
+
+        <!-- Status Messages -->
+        <div id="statusMessages" class="mt-6">
+          <!-- Status messages will appear here -->
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let uploadedFile = null;
+      let isDistributing = false;
+
+      // Elements
+      const uploadArea = document.getElementById("uploadArea");
+      const videoInput = document.getElementById("videoInput");
+      const uploadContent = document.getElementById("uploadContent");
+      const uploadingContent = document.getElementById("uploadingContent");
+      const distributeButton = document.getElementById("distributeButton");
+      const distributeText = document.getElementById("distributeText");
+      const caption = document.getElementById("caption");
+      const resultsContainer = document.getElementById("resultsContainer");
+      const results = document.getElementById("results");
+      const statusMessages = document.getElementById("statusMessages");
+      const authStatus = document.getElementById("authStatus");
+      const authStatusText = document.getElementById("authStatusText");
+      const authButton = document.getElementById("authButton");
+      const processTranscript = document.getElementById("processTranscript");
+      const processingStatus = document.getElementById("processingStatus");
+      const processingText = document.getElementById("processingText");
+      const processingDetails = document.getElementById("processingDetails");
+      const platformCheckboxes = {
+        facebook: document.getElementById("platformFacebook"),
+        instagram: document.getElementById("platformInstagram"),
+        tiktok: document.getElementById("platformTikTok"),
+        twitter: document.getElementById("platformTwitter"),
+        linkedin: document.getElementById("platformLinkedIn"),
+      };
+      const scheduleDateTime = document.getElementById("scheduleDateTime");
+      const countdownTimer = document.getElementById("countdownTimer");
+      const countdownText = document.getElementById("countdownText");
+
+      // Countdown timer logic
+      let countdownInterval = null;
+      function updateCountdown() {
+        const scheduleTime = new Date(scheduleDateTime.value);
+        if (!scheduleDateTime.value || isNaN(scheduleTime)) {
+          countdownTimer.classList.add("hidden");
+          if (countdownInterval) clearInterval(countdownInterval);
+          return;
+        }
+
+        const now = new Date();
+        const timeDiff = scheduleTime - now;
+
+        if (timeDiff <= 0) {
+          countdownTimer.classList.add("hidden");
+          if (countdownInterval) clearInterval(countdownInterval);
+          countdownText.textContent = "Scheduled time has passed!";
+          return;
+        }
+
+        countdownTimer.classList.remove("hidden");
+        const days = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor(
+          (timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
+        );
+        const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+        countdownText.textContent = `${days}d ${hours}h ${minutes}m`;
+      }
+
+      scheduleDateTime.addEventListener("change", () => {
+        updateCountdown();
+        if (!countdownInterval) {
+          countdownInterval = setInterval(updateCountdown, 60000); // Update every minute
+        }
+      });
+
+      // Check authentication status
+      async function checkAuthStatus() {
+        try {
+          const response = await fetch("/auth/status");
+          const data = await response.json();
+
+          if (data.tiktokAuthenticated) {
+            authStatusText.textContent = "Connected ✅";
+            authStatusText.className = "text-green-600";
+            authStatus.className =
+              "mb-6 p-4 rounded-lg border border-green-200 bg-green-50 fade-in";
+            authButton.classList.add("hidden");
+          } else {
+            authStatusText.textContent = "Not Connected ❌";
+            authStatusText.className = "text-red-600";
+            authStatus.className =
+              "mb-6 p-4 rounded-lg border border-red-200 bg-red-50 fade-in";
+            authButton.classList.remove("hidden");
+          }
+        } catch (error) {
+          console.error("Error checking auth status:", error);
+          authStatusText.textContent = "Error checking status";
+          authStatusText.className = "text-red-600";
+        }
+      }
+
+      // Initialize
+      checkAuthStatus();
+
+      // Auth button click
+      authButton.addEventListener("click", () => {
+        window.open("/auth/tiktok", "tiktok-auth", "width=600,height=700");
+
+        // Check auth status periodically
+        const checkInterval = setInterval(async () => {
+          await checkAuthStatus();
+          if (authStatusText.textContent.includes("Connected")) {
+            clearInterval(checkInterval);
+          }
+        }, 2000);
+      });
+
+      // Upload area events
+      uploadArea.addEventListener("click", () => {
+        if (!uploadingContent.classList.contains("hidden")) return;
+        videoInput.click();
+      });
+
+      uploadArea.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        uploadArea.classList.add("dragging");
+      });
+
+      uploadArea.addEventListener("dragleave", () => {
+        uploadArea.classList.remove("dragging");
+      });
+
+      uploadArea.addEventListener("drop", (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove("dragging");
+
+        const files = e.dataTransfer.files;
+        if (files.length > 0 && files[0].type.startsWith("video/")) {
+          handleFileUpload(files[0]);
+        }
+      });
+
+      videoInput.addEventListener("change", (e) => {
+        if (e.target.files.length > 0) {
+          handleFileUpload(e.target.files[0]);
+        }
+      });
+
+      // Handle file upload
+      async function handleFileUpload(file) {
+        uploadContent.classList.add("hidden");
+        uploadingContent.classList.remove("hidden");
+
+        const formData = new FormData();
+        formData.append("video", file);
+
+        try {
+          const response = await fetch("/upload", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            uploadedFile = data.filename;
+            showSuccess("Video uploaded successfully! 🎉");
+
+            // Update UI
+            uploadArea.innerHTML = `
+                        <div class="text-center">
+                            <div class="text-4xl mb-4">✅</div>
+                            <h3 class="text-xl font-semibold mb-2 text-green-600">Video Ready!</h3>
+                            <p class="text-gray-600">${file.name}</p>
+                            <button onclick="resetUpload()" class="mt-2 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                                Upload Different Video
+                            </button>
+                        </div>
+                    `;
+
+            distributeButton.disabled = false;
+            distributeText.textContent = "Distribute to Selected Platforms 🚀";
+          } else {
+            showError(`Upload failed: ${data.error}`);
+            resetUpload();
+          }
+        } catch (error) {
+          console.error("Upload error:", error);
+          showError("Upload failed. Please try again.");
+          resetUpload();
+        }
+      }
+
+      // Reset upload
+      function resetUpload() {
+        uploadedFile = null;
+        uploadArea.innerHTML = `
+                <div id="uploadContent">
+                    <div class="text-4xl mb-4">📤</div>
+                    <h3 class="text-xl font-semibold mb-2">Upload Your Video</h3>
+                    <p class="text-gray-600 mb-4">Drag and drop or click to select a video file</p>
+                    <input type="file" id="videoInput" accept="video/*" class="hidden">
+                </div>
+                <div id="uploadingContent" class="hidden">
+                    <div class="spinner mx-auto mb-4"></div>
+                    <p class="text-blue-600 font-semibold">Uploading video...</p>
+                </div>
+            `;
+
+        // Re-attach event listeners
+        const newVideoInput = document.getElementById("videoInput");
+        newVideoInput.addEventListener("change", (e) => {
+          if (e.target.files.length > 0) {
+            handleFileUpload(e.target.files[0]);
+          }
+        });
+
+        distributeButton.disabled = true;
+        distributeText.textContent = "Select Video First";
+        resultsContainer.classList.add("hidden");
+        scheduleDateTime.value = "";
+        countdownTimer.classList.add("hidden");
+        if (countdownInterval) clearInterval(countdownInterval);
+      }
+
+      // Distribute button click
+      distributeButton.addEventListener("click", async () => {
+        if (!uploadedFile || isDistributing) return;
+
+        // Get selected platforms
+        const selectedPlatforms = Object.keys(platformCheckboxes).filter(
+          (platform) => platformCheckboxes[platform].checked
+        );
+
+        if (selectedPlatforms.length === 0) {
+          showError("Please select at least one platform.");
+          return;
+        }
+
+        isDistributing = true;
+        distributeButton.disabled = true;
+        distributeText.textContent = "Distributing... 🔄";
+
+        // Show processing status if transcript processing is enabled
+        if (processTranscript.checked) {
+          updateProcessingStatus(
+            "Transcribing video...",
+            "Extracting audio and generating transcript"
+          );
+        }
+
+        try {
+          const response = await fetch("/distribute", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              filename: uploadedFile,
+              caption: caption.value,
+              processTranscript: processTranscript.checked,
+              platforms: selectedPlatforms,
+              scheduleTime: scheduleDateTime.value || null,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            if (data.scheduled) {
+              showSuccess(
+                `Post scheduled successfully for ${new Date(
+                  scheduleDateTime.value
+                ).toLocaleString()}!`
+              );
+            } else if (processTranscript.checked) {
+              updateProcessingStatus(
+                "Content generated successfully!",
+                "Optimized captions created for each platform"
+              );
+              setTimeout(() => {
+                processingStatus.classList.add("hidden");
+              }, 2000);
+            }
+            showSuccess(`Distribution completed! ${data.message}`);
+            displayResults(data.results);
+          } else {
+            showError(`Distribution failed: ${data.error}`);
+            if (data.results) {
+              displayResults(data.results);
+            }
+          }
+        } catch (error) {
+          console.error("Distribution error:", error);
+          showError("Distribution failed. Please try again.");
+        } finally {
+          isDistributing = false;
+          distributeButton.disabled = false;
+          distributeText.textContent = "Distribute to Selected Platforms 🚀";
+          processingStatus.classList.add("hidden");
+        }
+      });
+
+      // Display results
+      function displayResults(resultsData) {
+        resultsContainer.classList.remove("hidden");
+        results.innerHTML = "";
+
+        Object.entries(resultsData).forEach(([platform, result]) => {
+          const resultDiv = document.createElement("div");
+          resultDiv.className = `p-4 rounded-lg border ${
+            result.success
+              ? "bg-green-50 border-green-200"
+              : "bg-red-50 border-red-200"
+          } fade-in`;
+
+          const icon = result.success ? "✅" : "❌";
+          const platformName =
+            platform.charAt(0).toUpperCase() + platform.slice(1);
+
+          let resultContent = `
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold">${icon} ${platformName}</span>
+                        <span class="text-sm ${
+                          result.success ? "text-green-600" : "text-red-600"
+                        }">
+                            ${result.success ? "Success" : "Failed"}
+                        </span>
+                    </div>
+                `;
+
+          if (result.success && result.id) {
+            resultContent += `<p class="text-sm text-gray-600 mt-1">ID: ${result.id}</p>`;
+          }
+
+          if (result.success && result.message) {
+            resultContent += `<p class="text-sm text-blue-600 mt-1">${result.message}</p>`;
+          }
+
+          if (!result.success && result.error) {
+            resultContent += `<p class="text-sm text-red-600 mt-1">${result.error}</p>`;
+          }
+
+          resultDiv.innerHTML = resultContent;
+          results.appendChild(resultDiv);
+        });
+      }
+
+      // Show success message
+      function showSuccess(message) {
+        const successDiv = document.createElement("div");
+        successDiv.className =
+          "p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 fade-in";
+        successDiv.textContent = message;
+
+        statusMessages.appendChild(successDiv);
+
+        setTimeout(() => {
+          successDiv.remove();
+        }, 5000);
+      }
+
+      // Show error message
+      function showError(message) {
+        const errorDiv = document.createElement("div");
+        errorDiv.className =
+          "p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 fade-in";
+        errorDiv.textContent = message;
+
+        statusMessages.appendChild(errorDiv);
+
+        setTimeout(() => {
+          errorDiv.remove();
+        }, 5000);
+      }
+
+      // Update processing status
+      function updateProcessingStatus(text, details) {
+        if (processingStatus.classList.contains("hidden")) {
+          processingStatus.classList.remove("hidden");
+        }
+        processingText.textContent = text;
+        if (details) {
+          processingDetails.textContent = details;
+        }
+      }
+
+      // Make resetUpload available globally
+      window.resetUpload = resetUpload;
+    </script>
+  </body>
+</html>
