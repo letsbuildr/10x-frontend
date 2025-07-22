@@ -272,6 +272,9 @@
     </div>
 
     <script>
+      // Change this to your Render backend URL
+      const BACKEND_URL = " https://b3c66416986a.ngrok-free.app";
+
       let uploadedFile = null;
       let isDistributing = false;
 
@@ -343,7 +346,7 @@
       // Check authentication status
       async function checkAuthStatus() {
         try {
-          const response = await fetch("/auth/status");
+          const response = await fetch(`${BACKEND_URL}/auth/status`);
           const data = await response.json();
 
           if (data.tiktokAuthenticated) {
