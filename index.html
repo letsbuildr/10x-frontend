@@ -279,7 +279,33 @@
 
     <script>
       // Change this to your Render backend URL
-      const BACKEND_URL = "https://b3c66416986a.ngrok-free.app"; // No leading space!
+      const BACKEND_URL = "https://b3c66416986a.ngrok-free.app";
+      const verifyTikTokButton = document.getElementById("verifyTikTokButton");
+      const tiktokStatus = document.getElementById("tiktokStatus");
+
+      // Check TikTok token status
+      async function checkTikTokStatus() {
+        try {
+          const res = await fetch(`${BACKEND_URL}/auth/status`);
+          const data = await res.json();
+          if (data.tiktokAuthenticated) {
+            tiktokStatus.textContent =
+              "✅ TikTok is already verified. No need to authorize again.";
+            verifyTikTokButton.disabled = true;
+            verifyTikTokButton.textContent = "Verified";
+          } else {
+            tiktokStatus.textContent =
+              "❌ TikTok not verified. Please authorize.";
+            verifyTikTokButton.disabled = false;
+            verifyTikTokButton.textContent = "Verify TikTok";
+          }
+        } catch (err) {
+          tiktokStatus.textContent = "Error checking TikTok status.";
+        }
+      }
+
+      // Initial check on page load
+      checkTikTokStatus();
 
       // Example for distribute:
       // const response = await fetch(`${BACKEND_URL}/distribute`, { ... });
@@ -318,8 +344,6 @@
       const scheduleDateTime = document.getElementById("scheduleDateTime");
       const countdownTimer = document.getElementById("countdownTimer");
       const countdownText = document.getElementById("countdownText");
-      const verifyTikTokButton = document.getElementById("verifyTikTokButton");
-      const tiktokStatus = document.getElementById("tiktokStatus");
 
       // Countdown timer logic
       let countdownInterval = null;
@@ -398,27 +422,6 @@
           }
         }, 2000);
       });
-
-      // Check TikTok token status
-      async function checkTikTokStatus() {
-        try {
-          const res = await fetch(`${BACKEND_URL}/auth/status`);
-          const data = await res.json();
-          if (data.tiktokAuthenticated) {
-            tiktokStatus.textContent =
-              "✅ TikTok verified! Token is available.";
-            verifyTikTokButton.disabled = true;
-            verifyTikTokButton.textContent = "Verified";
-            // You can now use the token for uploads, etc.
-          } else {
-            tiktokStatus.textContent = "❌ TikTok not verified. Please verify.";
-            verifyTikTokButton.disabled = false;
-            verifyTikTokButton.textContent = "Verify TikTok";
-          }
-        } catch (err) {
-          tiktokStatus.textContent = "Error checking TikTok status.";
-        }
-      }
 
       // Start verification flow
       verifyTikTokButton.addEventListener("click", () => {
