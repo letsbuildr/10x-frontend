@@ -56,6 +56,14 @@
           🎥 Social Media Video Distributor
         </h1>
 
+        <!-- Tab Navigation -->
+        <div class="flex mb-6 border-b">
+          <button id="tabUpload" class="tab-btn px-4 py-2 font-semibold focus:outline-none border-b-2 border-transparent" type="button">Upload & Distribute</button>
+          <button id="tabDashboard" class="tab-btn px-4 py-2 font-semibold focus:outline-none border-b-2 border-transparent ml-4" type="button">Upcoming Scheduled Posts</button>
+        </div>
+
+        <!-- Upload & Distribute Tab Content -->
+        <div id="uploadTabContent">
         <!-- TikTok Authentication Status -->
         <div id="authStatus" class="mb-6 p-4 rounded-lg border fade-in">
           <div class="flex items-center justify-between">
@@ -75,7 +83,6 @@
         >
           Verify TikTok Developer
         </button>
-
         <!-- Platform Selection -->
         <div class="mb-6">
           <h3 class="text-lg font-semibold mb-2 text-gray-800">
@@ -134,7 +141,6 @@
             </div>
           </div>
         </div>
-
         <!-- Scheduling Section -->
         <div class="mb-6">
           <label
@@ -152,7 +158,6 @@
             Time until post: <span id="countdownText"></span>
           </div>
         </div>
-
         <!-- Upload Section -->
         <div class="mb-8">
           <div
@@ -178,7 +183,6 @@
             </div>
           </div>
         </div>
-
         <!-- Caption Input -->
         <div class="mb-6">
           <label
@@ -194,7 +198,6 @@
             placeholder="Enter your video caption..."
           ></textarea>
         </div>
-
         <!-- Transcript Processing Option -->
         <div class="mb-6">
           <div class="flex items-center">
@@ -217,7 +220,6 @@
             </label>
           </div>
         </div>
-
         <!-- Processing Status -->
         <div id="processingStatus" class="mb-6 hidden">
           <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
@@ -234,7 +236,6 @@
             </div>
           </div>
         </div>
-
         <!-- Upload Progress -->
         <div id="uploadProgress" class="mb-6 hidden">
           <div class="bg-gray-200 rounded-full h-2">
@@ -248,7 +249,6 @@
             Ready to upload...
           </p>
         </div>
-
         <!-- Distribute Button -->
         <div class="text-center mb-6">
           <button
@@ -259,7 +259,6 @@
             <span id="distributeText">Select Video First</span>
           </button>
         </div>
-
         <!-- Distribution Results -->
         <div id="resultsContainer" class="hidden">
           <h3 class="text-lg font-semibold mb-4 text-gray-800">
@@ -269,17 +268,24 @@
             <!-- Results will be populated here -->
           </div>
         </div>
-
         <!-- Status Messages -->
         <div id="statusMessages" class="mt-6">
           <!-- Status messages will appear here -->
+          </div>
+        </div>
+
+        <!-- Dashboard Tab Content -->
+        <div id="dashboardTabContent" style="display:none;">
+          <div id="dashboard">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800">Upcoming Scheduled Posts</h2>
+            <div id="scheduledPosts" class="space-y-4"></div>
+          </div>
         </div>
       </div>
     </div>
 
     <script>
-      // Change this to your Render backend URL
-      const BACKEND_URL = "https://b3c66416986a.ngrok-free.app";
+      const BACKEND_URL = 'https://one0x-finale.onrender.com';
       const verifyTikTokButton = document.getElementById("verifyTikTokButton");
       const tiktokStatus = document.getElementById("tiktokStatus");
 
@@ -315,6 +321,7 @@
 
       let uploadedFile = null;
       let isDistributing = false;
+      let scheduledPosts = [];
 
       // Elements
       const uploadArea = document.getElementById("uploadArea");
@@ -549,6 +556,131 @@
         if (countdownInterval) clearInterval(countdownInterval);
       }
 
+      // Fetch and render scheduled posts dashboard
+      async function fetchScheduledPosts() {
+        try {
+          const res = await fetch(`${BACKEND_URL}/scheduled`);
+          const data = await res.json();
+          if (data.success) {
+            scheduledPosts = data.posts;
+            renderScheduledPosts();
+          }
+        } catch (err) {
+          // Optionally show error
+        }
+      }
+
+      function renderScheduledPosts() {
+        const container = document.getElementById("scheduledPosts");
+        if (!container) return;
+        container.innerHTML = "";
+        if (!scheduledPosts.length) {
+          container.innerHTML = '<div class="text-gray-500">No upcoming scheduled posts.</div>';
+          return;
+        }
+        scheduledPosts.forEach((post, idx) => {
+          const dt = new Date(post.scheduledTime);
+          const now = new Date();
+          const timeDiff = dt - now;
+          const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+          const hours = Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+          const days = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+          const countdown = timeDiff > 0 ? `${days}d ${hours}h ${minutes}m` : 'Due';
+          const platforms = (post.platforms || []).map(p => `<span class='inline-block bg-blue-100 text-blue-800 px-2 py-1 rounded mr-1 text-xs'>${p}</span>`).join(' ');
+          const hashtags = (post.hashtags || []).map(h => `<span class='inline-block bg-gray-100 text-gray-800 px-2 py-1 rounded mr-1 text-xs'>${h}</span>`).join(' ');
+          let cancelBtn = '';
+          if (post.status === 'pending') {
+            cancelBtn = `<button class="ml-2 px-2 py-1 bg-red-500 text-white rounded text-xs" onclick="cancelScheduledPost('${post._id}')">Cancel</button>`;
+          } else if (post.status === 'cancelled') {
+            cancelBtn = `<span class='ml-2 text-xs text-red-500'>Cancelled</span>`;
+          } else if (post.status === 'completed') {
+            cancelBtn = `<span class='ml-2 text-xs text-green-600'>Completed</span>`;
+          }
+          const preview = `
+            <div class="p-4 bg-white rounded-lg shadow border border-gray-200">
+              <div class="flex justify-between items-center">
+                <div>
+                  <div class="font-semibold text-lg">Coming up in ${countdown}</div>
+                  <div class="text-gray-500 text-sm">${dt.toLocaleString()}</div>
+                </div>
+                <div class="flex items-center">
+                  <button class="text-blue-600 underline text-sm" onclick="showScheduledDetail(${idx})">Preview</button>
+                  ${cancelBtn}
+                </div>
+              </div>
+              <div class="mt-2 text-gray-700 line-clamp-2">${post.caption ? post.caption.substring(0, 120) : ''}${post.caption && post.caption.length > 120 ? '...' : ''}</div>
+              <div class="mt-2">${platforms}</div>
+              <div class="mt-1">${hashtags}</div>
+              <div class="mt-1 text-xs text-gray-400">Cloudinary: <a href='${post.cloudinaryUrl || '#'}' target='_blank' class='underline'>${post.cloudinaryUrl ? 'View' : 'N/A'}</a></div>
+            </div>
+          `;
+          container.innerHTML += preview;
+        });
+      }
+
+      // Show scheduled post details (simple modal)
+      window.showScheduledDetail = function(idx) {
+        const post = scheduledPosts[idx];
+        if (!post) return;
+        const dt = new Date(post.scheduledTime);
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50';
+        // Platform icons/colors
+        const platformMeta = {
+          facebook: { name: 'Facebook', color: 'bg-blue-100 text-blue-800', icon: '📘' },
+          instagram: { name: 'Instagram', color: 'bg-pink-100 text-pink-700', icon: '📸' },
+          tiktok: { name: 'TikTok', color: 'bg-black text-white', icon: '🎵' },
+          twitter: { name: 'Twitter', color: 'bg-blue-50 text-blue-500', icon: '🐦' },
+          linkedin: { name: 'LinkedIn', color: 'bg-blue-200 text-blue-900', icon: '🔗' },
+        };
+        // Platform captions
+        let captionsHtml = '';
+        if (post.generatedContent) {
+          for (const [platform, text] of Object.entries(post.generatedContent)) {
+            const meta = platformMeta[platform] || { name: platform, color: 'bg-gray-100 text-gray-800', icon: '' };
+            captionsHtml += `
+              <div class='mb-2 p-3 rounded ${meta.color}'>
+                <div class='font-semibold flex items-center mb-1'>${meta.icon} <span class='ml-2'>${meta.name}</span></div>
+                <div class='text-sm whitespace-pre-line'>${text || '<span class="italic text-gray-400">No caption</span>'}</div>
+              </div>
+            `;
+          }
+        }
+        // Video preview if possible
+        let videoPreview = '';
+        if (post.cloudinaryUrl && post.cloudinaryUrl.endsWith('.mp4')) {
+          videoPreview = `<video src='${post.cloudinaryUrl}' controls class='w-full rounded mb-2' style='max-height:220px'></video>`;
+        }
+        modal.innerHTML = `
+          <div class='bg-white rounded-lg shadow-lg p-6 max-w-xl w-full relative' id='modalContent'>
+            <button onclick='this.parentNode.parentNode.remove()' class='absolute top-2 right-2 text-gray-400 hover:text-gray-700 text-xl'>&times;</button>
+            <h3 class='text-2xl font-bold mb-4 flex items-center'>🗓️ Scheduled Post Details</h3>
+            <div class='mb-3 flex flex-wrap gap-2'>
+              <span class='inline-block bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs'><b>Status:</b> ${post.status}</span>
+              <span class='inline-block bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs'><b>Scheduled for:</b> ${dt.toLocaleString()}</span>
+              <span class='inline-block bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs'><b>Created:</b> ${post.createdAt ? new Date(post.createdAt).toLocaleString() : ''}</span>
+            </div>
+            <div class='mb-2'><b>Platforms:</b> ${(post.platforms || []).map(p => `<span class='inline-block px-2 py-1 rounded mr-1 text-xs ${platformMeta[p]?.color || 'bg-gray-100 text-gray-800'}'>${platformMeta[p]?.icon || ''} ${platformMeta[p]?.name || p}</span>`).join(' ')}</div>
+            <div class='mb-2'><b>Hashtags:</b> ${(post.hashtags || []).map(h => `<span class='inline-block bg-gray-100 text-gray-800 px-2 py-1 rounded mr-1 text-xs'>${h}</span>`).join(' ') || '<span class="text-gray-400">None</span>'}</div>
+            <div class='mb-2'><b>Cloudinary Link:</b> ${post.cloudinaryUrl ? `<a href='${post.cloudinaryUrl}' target='_blank' class='underline text-blue-600'>${post.cloudinaryUrl}</a>` : 'N/A'}</div>
+            ${videoPreview}
+            <div class='mb-2'><b>Original Caption:</b><div class='bg-gray-50 p-2 rounded text-sm mt-1'>${post.caption || '<span class="text-gray-400">None</span>'}</div></div>
+            <div class='mb-2'><b>Generated Captions:</b>${captionsHtml || '<div class="text-gray-400 italic">No generated content</div>'}</div>
+          </div>
+        `;
+        // Close modal when clicking outside the content
+        modal.addEventListener('click', function(e) {
+          if (e.target === modal) {
+            modal.remove();
+          }
+        });
+        document.body.appendChild(modal);
+      }
+
+      // Refresh dashboard every 60 seconds
+      setInterval(fetchScheduledPosts, 60000);
+      fetchScheduledPosts();
+
       // Distribute button click
       distributeButton.addEventListener("click", async () => {
         if (!uploadedFile || isDistributing) return;
@@ -565,18 +697,24 @@
 
         isDistributing = true;
         distributeButton.disabled = true;
-        distributeText.textContent = "Distributing... 🔄";
+        // Change button text based on schedule
+        if (scheduleDateTime.value) {
+          distributeText.textContent = "Scheduling... ⏰";
+        } else {
+          distributeText.textContent = "Distribute to Selected Platforms 🚀";
+        }
 
         // Show processing status if transcript processing is enabled
         if (processTranscript.checked) {
-          updateProcessingStatus(
-            "Transcribing video...",
-            "Extracting audio and generating transcript"
-          );
+          updateProcessingStatus('Transcribing video...', 'Extracting audio and generating transcript...');
+        } else if (scheduleDateTime.value) {
+          // If scheduling without transcript, still show uploading status
+          updateProcessingStatus('Uploading to platforms, please wait...', '');
+          processingStatus.classList.remove('hidden');
         }
 
         try {
-          const response = await fetch("/distribute", {
+          const response = await fetch(`${BACKEND_URL}/distribute`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -589,24 +727,35 @@
               scheduleTime: scheduleDateTime.value || null,
             }),
           });
-
           const data = await response.json();
-
           if (data.success) {
             if (data.scheduled) {
+              if (processTranscript.checked) {
+                flashDone('Transcription done!');
+                setTimeout(() => {
+                  updateProcessingStatus('Uploading to platforms, please wait...', '');
+                }, 900);
+                setTimeout(() => {
+                  flashDone('Upload scheduled!');
+                }, 1800);
+              } else {
+                flashDone('Upload scheduled!');
+              }
               showSuccess(
                 `Post scheduled successfully for ${new Date(
                   scheduleDateTime.value
                 ).toLocaleString()}!`
               );
+              fetchScheduledPosts(); // Refresh dashboard
+              setActiveTab('dashboard'); // Switch to dashboard tab
             } else if (processTranscript.checked) {
-              updateProcessingStatus(
-                "Content generated successfully!",
-                "Optimized captions created for each platform"
-              );
+              flashDone('Transcription done!');
               setTimeout(() => {
-                processingStatus.classList.add("hidden");
-              }, 2000);
+                updateProcessingStatus('Uploading to platforms, please wait...', '');
+              }, 900);
+              setTimeout(() => {
+                flashDone('Upload done!');
+              }, 1800);
             }
             showSuccess(`Distribution completed! ${data.message}`);
             displayResults(data.results);
@@ -621,9 +770,21 @@
           showError("Distribution failed. Please try again.");
         } finally {
           isDistributing = false;
-          distributeButton.disabled = false;
+          if (scheduleDateTime.value) {
+            distributeText.textContent = "Schedule Now";
+          } else {
           distributeText.textContent = "Distribute to Selected Platforms 🚀";
+          }
           processingStatus.classList.add("hidden");
+        }
+      });
+
+      // Change distribute button text based on schedule input
+      scheduleDateTime.addEventListener("input", () => {
+        if (scheduleDateTime.value) {
+          distributeText.textContent = "Schedule Now";
+        } else {
+          distributeText.textContent = "Distribute to Selected Platforms 🚀";
         }
       });
 
@@ -711,8 +872,38 @@
         }
       }
 
+      // Add a helper to flash a 'Done' message
+      function flashDone(message = 'Done!') {
+        processingText.textContent = message;
+        processingDetails.textContent = '';
+        setTimeout(() => {
+          processingStatus.classList.add('hidden');
+        }, 800);
+      }
+
       // Make resetUpload available globally
       window.resetUpload = resetUpload;
+
+      // Tab switching logic
+      function setActiveTab(tab) {
+        localStorage.setItem('activeTab', tab);
+        if (tab === 'upload') {
+          document.getElementById('uploadTabContent').style.display = '';
+          document.getElementById('dashboardTabContent').style.display = 'none';
+          document.getElementById('tabUpload').classList.add('border-blue-500', 'text-blue-600');
+          document.getElementById('tabDashboard').classList.remove('border-blue-500', 'text-blue-600');
+        } else {
+          document.getElementById('uploadTabContent').style.display = 'none';
+          document.getElementById('dashboardTabContent').style.display = '';
+          document.getElementById('tabDashboard').classList.add('border-blue-500', 'text-blue-600');
+          document.getElementById('tabUpload').classList.remove('border-blue-500', 'text-blue-600');
+        }
+      }
+      document.getElementById('tabUpload').addEventListener('click', () => setActiveTab('upload'));
+      document.getElementById('tabDashboard').addEventListener('click', () => setActiveTab('dashboard'));
+      // On load, restore tab
+      const savedTab = localStorage.getItem('activeTab') || 'upload';
+      setActiveTab(savedTab);
     </script>
   </body>
 </html>
